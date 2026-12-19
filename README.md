@@ -2,6 +2,10 @@
 
 A GitHub Action to send Telegram notifications for build success or failure.
 
+The action retries network errors, rate limits and Telegram server errors. If Telegram rejects the message formatting, it resends the message as plain text. If every attempt fails, the step fails.
+
+Steps inside an action cannot see the result of the job's earlier steps, so pass `status: ${{ job.status }}`.
+
 ## Inputs
 
 | Name              | Required | Description                                                                   |
@@ -13,12 +17,15 @@ A GitHub Action to send Telegram notifications for build success or failure.
 | `message_format`  | ❌ No     | Message format for Telegram (markdown or html). Defaults to `markdown`        |
 | `disable_preview` | ❌ No     | Disable web page preview (true/false). Defaults to `true`                     |
 | `timezone`        | ❌ No     | Timezone for the datetime (e.g. Asia/Singapore). Defaults to `Asia/Singapore` |
+| `status`          | ✅ Yes    | Job result to report. Pass `${{ job.status }}`                                |
 
 ## Example Usage
 
 ```yaml
-  uses: james-kua/notify-telegram-action@main
+  if: ${{ !cancelled() }}
+  uses: james-kua/notify-telegram-action-flow@main
   with:
+    status: ${{ job.status }}
     workflow_name: ${{ github.workflow }}
     to: ${{ secrets.TELEGRAM_TO }}
     token: ${{ secrets.TELEGRAM_TOKEN }}

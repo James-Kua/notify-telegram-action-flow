@@ -31,44 +31,25 @@ inputs:
     description: 'Timezone for the datetime (e.g. Asia/Singapore)'
     required: false
     default: 'Asia/Singapore'
+  status:
+    description: 'Job result to report: pass job.status from the calling workflow (success, failure or cancelled)'
+    required: true
 
 runs:
   using: "composite"
   steps:
-    - name: Format Telegram notification
-      id: notification
+    - name: Send Telegram notification
+      if: ${{ !cancelled() }}
       shell: bash
       env:
         TZ: ${{ inputs.timezone }}
+        JOB_STATUS: ${{ inputs.status }}
+        TELEGRAM_TO: ${{ inputs.to }}
+        TELEGRAM_TOKEN: ${{ inputs.token }}
         MESSAGE_FORMAT: ${{ inputs.message_format }}
+        DISABLE_PREVIEW: ${{ inputs.disable_preview }}
         COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         WORKFLOW_NAME: ${{ inputs.workflow_name }}
         BRANCH: ${{ github.head_ref || github.ref_name }}
         CHANGED_FILES: ${{ inputs.changed_files }}
-      run: python3 "$GITHUB_ACTION_PATH/format_notification.py"
-
-    - name: Send telegram on success
-      if: success()
-      uses: appleboy/telegram-action@master
-      with:
-        to: ${{ inputs.to }}
-        token: ${{ inputs.token }}
-        format: ${{ inputs.message_format }}
-        disable_web_page_preview: ${{ inputs.disable_preview }}
-        message: |
-          ✅ ${{ steps.notification.outputs.workflow }} passed!
-
-          ${{ steps.notification.outputs.body }}
-
-    - name: Send telegram on failure
-      if: failure()
-      uses: appleboy/telegram-action@master
-      with:
-        to: ${{ inputs.to }}
-        token: ${{ inputs.token }}
-        format: ${{ inputs.message_format }}
-        disable_web_page_preview: ${{ inputs.disable_preview }}
-        message: |
-          ❌ ${{ steps.notification.outputs.workflow }} failed!
-
-          ${{ steps.notification.outputs.body }}
+      run: python3 "$GITHUB_ACTION_PATH/send_notification.py"
